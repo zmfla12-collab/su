@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>학습관 - 교사 대시보드</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: #f7f7f7; }
+
+  .screen { display: none; min-height: 100vh; background: #fff; }
+  .screen.active { display: block; }
+
+  /* HEADER */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 32px; border-bottom: 1px solid #eee; background: #fff;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; color: #333; }
+  .logo-icon {
+    width: 32px; height: 32px; background: #E07800; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; font-weight: 700;
+  }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .btn-logout { background: none; border: none; color: #888; font-size: 14px; cursor: pointer; }
+  .btn-back {
+    background: #fff; border: 2px solid #4CAF50; color: #4CAF50;
+    border-radius: 20px; padding: 7px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-back:hover { background: #E8F5E9; }
+
+  /* WELCOME BAR */
+  .welcome-bar {
+    padding: 10px 32px; font-size: 14px; color: #555;
+    display: flex; align-items: center; gap: 6px;
+    border-bottom: 1px solid #f0f0f0; background: #fff;
+  }
+
+  /* MAIN NAV */
+  .main-nav {
+    display: flex; padding: 0 32px;
+    border-bottom: 2px solid #ddd; background: #fff; gap: 6px; align-items: flex-end;
+  }
+  .main-nav-tab {
+    padding: 10px 26px; font-size: 15px; color: #999; cursor: pointer;
+    font-weight: 600; display: flex; align-items: center;
+    border: 1.5px solid #ddd; border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    background: #f5f5f5;
+    margin-bottom: -2px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .main-nav-tab:hover { background: #ebebeb; color: #444; }
+  .main-nav-tab.active {
+    background: #fff; color: #2E7D32; font-weight: 700;
+    border-color: #ddd; border-bottom-color: #fff;
+  }
+
+  /* VIEW PANELS */
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  /* DAY TABS */
+  .day-tabs-wrap {
+    padding: 20px 32px 0; display: flex; gap: 8px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .day-tabs-wrap::-webkit-scrollbar { display: none; }
+  .day-tab-btn {
+    flex-shrink: 0; padding: 9px 18px; border-radius: 24px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    background: #f5f5f5; color: #888; border: 2px solid transparent;
+    transition: all 0.15s; display: flex; align-items: center; gap: 6px;
+  }
+  .day-tab-btn:hover { background: #E8F5E9; color: #2E7D32; }
+  .day-tab-btn.active { background: #4CAF50; color: #fff; border-color: #4CAF50; }
+  .day-badge {
+    font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 6px;
+    background: rgba(255,255,255,0.3);
+  }
+  .day-tab-btn:not(.active) .day-badge { background: #e0e0e0; color: #777; }
+  .today-pill {
+    font-size: 10px; background: #FF9800; color: #fff;
+    border-radius: 8px; padding: 1px 5px; font-weight: 700;
+  }
+  .day-tab-btn.active .today-pill { background: rgba(255,255,255,0.4); color: #fff; }
+
+  /* DATE INFO */
+  .date-info {
+    padding: 12px 32px 4px; font-size: 13px; color: #aaa;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .date-info strong { color: #4CAF50; }
+
+  /* STUDENT DAY PANELS */
+  .student-day-panels { padding: 14px 32px 48px; }
+  .student-day-panel { display: none; }
+  .student-day-panel.active { display: block; }
+
+  /* STUDENT GRID */
+  .student-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+  }
+
+  /* STUDENT CARD */
+  .student-card {
+    background: #fff; border: 1.5px solid #e8e8e8; border-radius: 14px;
+    padding: 16px; transition: all 0.15s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .student-card:hover { border-color: #A5D6A7; box-shadow: 0 4px 16px rgba(76,175,80,0.1); }
+
+  .sc-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .sc-avatar {
+    width: 38px; height: 38px; border-radius: 50%; background: #C8E6C9;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; color: #2E7D32; flex-shrink: 0;
+  }
+  .sc-name { font-size: 15px; font-weight: 700; color: #222; }
+  .sc-num { font-size: 11px; color: #bbb; margin-top: 1px; }
+
+  .sc-courses { display: flex; flex-wrap: wrap; gap: 5px; }
+  .course-chip {
+    background: #E8F5E9; color: #2E7D32; border: 1.5px solid #C8E6C9;
+    border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 400;
+    cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .course-chip:hover { background: #4CAF50; color: #fff; border-color: #4CAF50; transform: translateY(-1px); }
+  .course-chip.math { background: #E3F2FD; color: #1565C0; border-color: #BBDEFB; }
+  .course-chip.math:hover { background: #2196F3; color: #fff; border-color: #2196F3; }
+  .course-chip.english { background: #F3E5F5; color: #6A1B9A; border-color: #E1BEE7; }
+  .course-chip.english:hover { background: #9C27B0; color: #fff; border-color: #9C27B0; }
+  .course-chip.science { background: #FBE9E7; color: #BF360C; border-color: #FFCCBC; }
+  .course-chip.science:hover { background: #F44336; color: #fff; border-color: #F44336; }
+
+  .empty-state { text-align: center; padding: 60px 0; color: #ccc; font-size: 15px; }
+
+  /* VIEW B: 강의 목록 */
+  .subject-tabs {
+    display: flex; padding: 0 32px; border-bottom: 2px solid #eee;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .subject-tabs::-webkit-scrollbar { display: none; }
+  .subject-tab {
+    padding: 12px 18px; font-size: 15px; color: #888; cursor: pointer;
+    border-bottom: 3px solid transparent; margin-bottom: -2px;
+    white-space: nowrap; font-weight: 500; flex-shrink: 0;
+    transition: color 0.15s;
+  }
+  .subject-tab:hover { color: #444; }
+  .subject-tab.active { color: #333; font-weight: 700; border-bottom-color: #333; }
+
+  .course-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 16px; padding: 24px 32px;
+  }
+  .course-card {
+    background: #E8F5E9; border-radius: 12px; padding: 20px;
+    min-height: 130px; position: relative; cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s; overflow: hidden;
+  }
+  .course-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+  .course-card .cc-title { font-size: 15px; font-weight: 700; color: #333; position: relative; z-index: 1; }
+  .course-card .cc-arrow {
+    position: absolute; bottom: 12px; right: 12px;
+    background: #4CAF50; color: #fff; border-radius: 50%;
+    width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+  .course-card .cc-deco {
+    position: absolute; bottom: -10px; right: -10px;
+    width: 80px; height: 80px; border-radius: 50%; background: rgba(255,255,255,0.3);
+  }
+  .course-card .cc-deco2 {
+    position: absolute; bottom: 10px; right: 30px;
+    width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.2);
+  }
+
+  /* === SCREEN 2: COURSE DETAIL === */
+  /* 미니멀 헤더 */
+  .cd-top-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: #fff; border-bottom: 1px solid #e8e8e8;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .cd-back-btn {
+    background: none; border: none; cursor: pointer;
+    font-size: 20px; color: #333; padding: 4px 8px; line-height: 1;
+  }
+  .cd-header-title { font-size: 16px; font-weight: 700; color: #222; }
+  .cd-home-btn {
+    background: none; border: none; cursor: pointer;
+    font-size: 20px; color: #333; padding: 4px 8px; line-height: 1;
+  }
+
+  /* 비디오 플레이어 */
+  .cd-video-wrap {
+    background: #000; width: 100%;
+    aspect-ratio: 16/9; max-height: 340px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; cursor: pointer;
+  }
+  .cd-video-icon {
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+    position: relative;
+  }
+  .cd-music-note {
+    font-size: 72px; color: #fff; opacity: 0.9; line-height: 1;
+    user-select: none;
+  }
+  .cd-play-overlay {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 48px; height: 48px; background: rgba(255,255,255,0.2);
+    border: 2px solid rgba(255,255,255,0.6); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: #fff;
+  }
+
+  /* 세트 선택 바 */
+  .cd-set-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; background: #f7f7f7; border-bottom: 1px solid #e8e8e8;
+  }
+  .cd-set-title {
+    font-size: 17px; font-weight: 700; color: #222;
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .cd-set-chevron { font-size: 14px; color: #888; }
+  .cd-set-nav { display: flex; gap: 6px; }
+  .cd-nav-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1.5px solid #ccc; background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: #555; cursor: pointer; transition: all 0.15s;
+  }
+  .cd-nav-btn:hover { border-color: #555; color: #222; }
+
+  /* 학습목표 */
+  .cd-goal-box {
+    margin: 14px 16px; background: #fff;
+    border: 1px solid #e8e8e8; border-radius: 12px; padding: 14px 16px;
+  }
+  .cd-goal-label {
+    font-size: 13px; font-weight: 700; color: #333;
+    margin-bottom: 6px; display: flex; align-items: center; gap: 5px;
+  }
+  .cd-goal-text { font-size: 14px; color: #555; line-height: 1.6; }
+
+  /* 음원 다운로드 버튼 */
+  .cd-download-btn {
+    margin: 0 16px 16px;
+    background: #fff; border: 1.5px solid #ccc; border-radius: 8px;
+    padding: 8px 14px; font-size: 13px; color: #444; cursor: pointer;
+    font-family: inherit; transition: border-color 0.15s;
+  }
+  .cd-download-btn:hover { border-color: #888; }
+
+  /* 섹션 헤더 (말하기/듣기) */
+  .cd-section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; border-top: 1px solid #e8e8e8; border-bottom: 1px solid #e8e8e8;
+    cursor: pointer;
+  }
+  .cd-section-title-text { font-size: 15px; font-weight: 700; color: #222; }
+  .cd-collapse-btn { font-size: 16px; color: #555; transition: transform 0.2s; }
+  .cd-collapse-btn.collapsed { transform: rotate(180deg); }
+
+  /* 음원 아이템 리스트 */
+  .cd-audio-list { padding: 0; }
+  .cd-audio-item {
+    padding: 12px 16px; border-bottom: 1px solid #f0f0f0;
+  }
+  .cd-audio-page { font-size: 13px; color: #888; margin-bottom: 6px; font-weight: 500; }
+  .cd-audio-row {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .cd-audio-icon { font-size: 18px; color: #1976D2; flex-shrink: 0; }
+  .cd-audio-label { font-size: 13px; color: #555; font-weight: 500; }
+  .cd-audio-time { font-size: 13px; color: #aaa; }
+  .cd-audio-spacer { flex: 1; }
+  .cd-recent-badge {
+    background: #FFC107; color: #fff; font-size: 11px; font-weight: 700;
+    border-radius: 6px; padding: 2px 7px;
+  }
+  .cd-play-btn {
+    width: 36px; height: 36px; border-radius: 50%; background: #1976D2;
+    border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: background 0.15s;
+  }
+  .cd-play-btn:hover { background: #1565C0; }
+  .cd-play-btn svg { width: 14px; height: 14px; fill: #fff; margin-left: 2px; }
+
+  /* from student bar */
+  .from-student-bar {
+    margin: 0; padding: 8px 16px;
+    background: #FFF8E1; border-bottom: 1px solid #FFE082;
+    font-size: 13px; color: #E65100;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .from-student-bar strong { font-weight: 500; }
+  .cd-from-select {
+    border: 1.5px solid #FFB74D; border-radius: 8px;
+    background: #fff; color: #000; font-size: 13px;
+    padding: 3px 8px; cursor: pointer; outline: none;
+    font-family: inherit;
+  }
+  .cd-from-select:focus { border-color: #E65100; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     SCREEN 1: 교사 메인 대시보드
+============================================================ -->
+<div class="screen active" id="screen-main">
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">학</div>
+      학습관
+    </div>
+    <div class="header-right">
+      <button class="btn-logout">로그아웃</button>
+    </div>
+  </div>
+
+  <div class="welcome-bar">
+    🔖 테스트교사님 반갑습니다!
+  </div>
+
+  <div class="main-nav">
+    <div class="main-nav-tab active" onclick="switchMainView('students')">내 회원</div>
+    <div class="main-nav-tab" onclick="switchMainView('courses')">전과목</div>
+  </div>
+
+  <!-- VIEW A: 담당 학생 -->
+  <div class="view-panel active" id="view-students">
+    <div class="day-tabs-wrap" id="day-tabs-wrap"></div>
+    <div class="date-info" id="date-info"></div>
+    <div class="student-day-panels" id="student-day-panels"></div>
+  </div>
+
+  <!-- VIEW B: 강의 목록 -->
+  <div class="view-panel" id="view-courses">
+    <div class="subject-tabs" id="subject-tabs">
+      <div class="subject-tab active" onclick="switchSubjectTab(this)">국어</div>
+      <div class="subject-tab" onclick="switchSubjectTab(this)">수학</div>
+      <div class="subject-tab" onclick="switchSubjectTab(this)">영어</div>
+      <div class="subject-tab" onclick="switchSubjectTab(this)">외국어</div>
+      <div class="subject-tab" onclick="switchSubjectTab(this)">사회&역사</div>
+      <div class="subject-tab" onclick="switchSubjectTab(this)">과학</div>
+      <div class="subject-tab" onclick="switchSubjectTab(this)">내신완공</div>
+      <div class="subject-tab" onclick="switchSubjectTab(this)">유아</div>
+    </div>
+    <div class="course-grid" id="course-grid"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SCREEN 2: 과목 상세
+============================================================ -->
+<div class="screen" id="screen-course">
+  <!-- 미니멀 헤더 -->
+  <div class="cd-top-header">
+    <button class="cd-back-btn" onclick="goBack()">←</button>
+    <span class="cd-header-title" id="cd-header-title"></span>
+    <button class="cd-home-btn" onclick="goBack()">⌂</button>
+  </div>
+
+  <!-- 학생 접속 표시 -->
+  <div class="from-student-bar" id="cd-from-bar" style="display:none;">
+    👤 <strong id="cd-from-name"></strong>님의 수강과목
+    <select class="cd-from-select" id="cd-from-select" onchange="onFromSelectChange(this)"></select>
+  </div>
+
+  <!-- 비디오 플레이어 -->
+  <div class="cd-video-wrap">
+    <div class="cd-video-icon">
+      <span class="cd-music-note">♫</span>
+      <div class="cd-play-overlay">▶</div>
+    </div>
+  </div>
+
+  <!-- 세트 선택 바 -->
+  <div class="cd-set-bar">
+    <div class="cd-set-title" id="cd-set-title">
+      — <span class="cd-set-chevron">∨</span>
+    </div>
+    <div class="cd-set-nav">
+      <button class="cd-nav-btn">‹</button>
+      <button class="cd-nav-btn">›</button>
+    </div>
+  </div>
+
+  <!-- 학습목표 -->
+  <div class="cd-goal-box">
+    <div class="cd-goal-label">🚩 학습목표</div>
+    <div class="cd-goal-text" id="cd-goal-text"></div>
+  </div>
+
+  <!-- 음원 다운로드 -->
+  <button class="cd-download-btn">음원 다운로드 ↓</button>
+
+  <!-- 말하기/듣기 섹션 -->
+  <div class="cd-section-header" onclick="toggleAudioSection()">
+    <span class="cd-section-title-text">말하기/듣기</span>
+    <span class="cd-collapse-btn" id="cd-collapse-btn">∧</span>
+  </div>
+  <div class="cd-audio-list" id="cd-audio-list"></div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────
+
+const DAY_KEYS = ['sun','mon','tue','wed','thu','fri','sat'];
+const DAY_NAMES = { mon:'월', tue:'화', wed:'수', thu:'목', fri:'금', sat:'토', sun:'일' };
+const DAY_FULL  = { mon:'월요일', tue:'화요일', wed:'수요일', thu:'목요일', fri:'금요일', sat:'토요일', sun:'일요일' };
+
+const studentData = {
+  mon: [
+    { name:'김민준', num:'2301150001', courses:['눈높이스쿨국어A','중등교과문법','눈높이수학'] },
+    { name:'이서연', num:'2209230012', courses:['눈높이영어','눈높이창의독서'] },
+    { name:'박지호', num:'2312080023', courses:['써밋중등필수국어','눈높이수학'] },
+    { name:'최예은', num:'2205170034', courses:['눈높이국어','솔루니중등완성'] },
+    { name:'강태양', num:'2108290045', courses:['눈높이영역국어','중등교과문법'] },
+  ],
+  tue: [
+    { name:'정현우', num:'2204110056', courses:['눈높이스쿨국어B','눈높이수학'] },
+    { name:'윤지아', num:'2310200067', courses:['눈높이영어','써밋 중등 교과 수행평가'] },
+    { name:'한소율', num:'2106030078', courses:['눈높이창의독서','눈높이국어'] },
+    { name:'오준혁', num:'2207140089', courses:['중등교과문법','솔루니중등완성'] },
+    { name:'신다은', num:'2309250090', courses:['눈높이스쿨국어A','눈높이영역국어'] },
+    { name:'임채원', num:'2112060101', courses:['써밋중등필수국어','눈높이수학'] },
+    { name:'조민서', num:'2005180112', courses:['대교 내일의 학습 문학','중등교과문법'] },
+  ],
+  wed: [
+    { name:'권나연', num:'2308070123', courses:['눈높이국어','눈높이영어','눈높이수학'] },
+    { name:'장하준', num:'2111190134', courses:['써밋 중등 교과 수행평가','중등교과문법'] },
+    { name:'배소현', num:'2202280145', courses:['눈높이스쿨국어B','눈높이창의독서'] },
+    { name:'문준영', num:'2407030156', courses:['솔루니중등완성','눈높이영역국어'] },
+  ],
+  thu: [
+    { name:'류지민', num:'2306120167', courses:['눈높이국어','눈높이수학'] },
+    { name:'홍수아', num:'2109240178', courses:['눈높이영어','눈높이스쿨국어A'] },
+    { name:'남궁민', num:'2212010189', courses:['써밋중등필수국어','대교 내일의 학습 문학'] },
+    { name:'전예린', num:'2404160190', courses:['중등교과문법','솔루니중등완성'] },
+    { name:'서도윤', num:'2005220201', courses:['눈높이영역국어','눈높이수학'] },
+    { name:'김하늘', num:'2310310212', courses:['눈높이창의독서','눈높이국어'] },
+  ],
+  fri: [
+    { name:'이준호', num:'2201090223', courses:['눈높이스쿨국어A','눈높이수학','눈높이영어'] },
+    { name:'박서희', num:'2307150234', courses:['써밋 중등 교과 수행평가','중등교과문법'] },
+    { name:'최지훈', num:'2106280245', courses:['눈높이영역국어','솔루니중등완성'] },
+    { name:'강민아', num:'2409110256', courses:['눈높이창의독서','대교 내일의 학습 문학'] },
+    { name:'윤서준', num:'2208040267', courses:['눈높이스쿨국어B','써밋중등필수국어'] },
+  ],
+  sat: [
+    { name:'김도경', num:'2103170278', courses:['눈높이국어','눈높이수학'] },
+    { name:'이하린', num:'2305060289', courses:['눈높이영어','눈높이스쿨국어A'] },
+    { name:'박태준', num:'2210230290', courses:['솔루니중등완성','중등교과문법'] },
+  ],
+  sun: [
+    { name:'오서진', num:'2401150301', courses:['눈높이국어','눈높이수학'] },
+    { name:'나지원', num:'2502200312', courses:['눈높이영어','눈높이창의독서'] },
+  ],
+};
+
+// subject → chip color class
+const subjectMeta = {
+  '눈높이국어':              { subject:'국어', color:'#4CAF50', chip:'' },
+  '눈높이스쿨국어A':         { subject:'국어', color:'#4CAF50', chip:'' },
+  '눈높이스쿨국어B':         { subject:'국어', color:'#4CAF50', chip:'' },
+  '눈높이영역국어':          { subject:'국어', color:'#4CAF50', chip:'' },
+  '써밋 중등 교과 수행평가': { subject:'국어', color:'#4CAF50', chip:'' },
+  '눈높이창의독서':          { subject:'국어', color:'#4CAF50', chip:'' },
+  '써밋중등필수국어':        { subject:'국어', color:'#4CAF50', chip:'' },
+  '중등교과문법':            { subject:'국어', color:'#4CAF50', chip:'' },
+  '솔루니중등완성':          { subject:'국어', color:'#4CAF50', chip:'' },
+  '대교 내일의 학습 문학':   { subject:'국어', color:'#4CAF50', chip:'' },
+  '눈높이수학':              { subject:'수학', color:'#2196F3', chip:'math' },
+  '눈높이영어':              { subject:'영어', color:'#9C27B0', chip:'english' },
+};
+
+// 과목별 세트/학습목표/음원 데이터
+const courseUnitData = {
+  '눈높이국어':              { unit:'4A 과정 05 세트', goal:'1~4세트에서 배운 자음자를 정리해요.', audios:[{page:3,time:'01:06',recent:true},{page:4,time:'01:29'},{page:5,time:'01:18'},{page:6,time:'00:52'}] },
+  '눈높이스쿨국어A':         { unit:'3B 과정 08 세트', goal:'이야기를 읽고 인물의 마음을 파악할 수 있어요.', audios:[{page:12,time:'02:14',recent:true},{page:13,time:'01:48'},{page:14,time:'01:55'}] },
+  '눈높이스쿨국어B':         { unit:'4A 과정 03 세트', goal:'설명하는 글의 구조를 이해하고 요약할 수 있어요.', audios:[{page:8,time:'01:32',recent:true},{page:9,time:'02:05'},{page:10,time:'01:47'}] },
+  '눈높이영역국어':          { unit:'중등 2학기 07 세트', goal:'논설문을 읽고 주장과 근거를 파악해요.', audios:[{page:21,time:'02:30',recent:true},{page:22,time:'01:58'},{page:23,time:'02:12'},{page:24,time:'01:44'}] },
+  '써밋 중등 교과 수행평가': { unit:'중1 수행 05 세트', goal:'수행평가 유형별 전략을 익히고 실전 연습을 해요.', audios:[{page:15,time:'03:10',recent:true},{page:16,time:'02:45'}] },
+  '눈높이창의독서':          { unit:'독서 Level 4 09 세트', goal:'글의 주제를 파악하고 창의적으로 표현해요.', audios:[{page:30,time:'01:22',recent:true},{page:31,time:'01:35'},{page:32,time:'01:18'}] },
+  '써밋중등필수국어':        { unit:'중등 필수 06 세트', goal:'중등 핵심 문법 개념을 정리하고 적용해요.', audios:[{page:18,time:'02:00',recent:true},{page:19,time:'01:50'},{page:20,time:'02:15'}] },
+  '중등교과문법':            { unit:'문법 심화 04 세트', goal:'품사의 종류와 특징을 구분할 수 있어요.', audios:[{page:11,time:'01:40',recent:true},{page:12,time:'01:55'}] },
+  '솔루니중등완성':          { unit:'완성 과정 02 세트', goal:'중등 전 과정의 국어 개념을 종합 정리해요.', audios:[{page:5,time:'02:50',recent:true},{page:6,time:'02:30'},{page:7,time:'03:00'}] },
+  '대교 내일의 학습 문학':   { unit:'문학 심화 07 세트', goal:'현대 소설의 서술 방식과 주제를 분석해요.', audios:[{page:25,time:'02:20',recent:true},{page:26,time:'01:58'},{page:27,time:'02:35'}] },
+  '눈높이수학':              { unit:'5A 과정 06 세트', goal:'분수의 나눗셈 원리를 이해하고 계산해요.', audios:[{page:16,time:'01:45',recent:true},{page:17,time:'02:10'},{page:18,time:'01:30'}] },
+  '눈높이영어':              { unit:'Level 3 Unit 08', goal:'일상 대화 표현을 듣고 말할 수 있어요.', audios:[{page:42,time:'01:15',recent:true},{page:43,time:'01:30'},{page:44,time:'00:58'},{page:45,time:'01:22'}] },
+};
+
+const coursesBySubject = {
+  '국어': ['눈높이국어','눈높이스쿨국어A','눈높이스쿨국어B','눈높이영역국어','써밋 중등 교과 수행평가','눈높이창의독서','써밋중등필수국어','중등교과문법','솔루니중등완성','대교 내일의 학습 문학'],
+  '수학': ['눈높이수학'],
+  '영어': ['눈높이영어'],
+  '외국어': [], '사회&역사': [], '과학': [], '내신완공': [], '유아': [],
+};
+
+// ── STATE ─────────────────────────────────────────────────────
+let currentDayKey = 'mon';
+let currentFromStudent = null;
+
+// ── INIT ──────────────────────────────────────────────────────
+function init() {
+  const today = new Date();
+  const todayKey = DAY_KEYS[today.getDay()];
+
+  // Build day tabs
+  const tabWrap = document.getElementById('day-tabs-wrap');
+  const tabOrder = ['mon','tue','wed','thu','fri','sat','sun'];
+  tabOrder.forEach(dk => {
+    const count = studentData[dk].length;
+    const isToday = dk === todayKey;
+    const btn = document.createElement('button');
+    btn.className = 'day-tab-btn' + (dk === currentDayKey ? ' active' : '');
+    btn.dataset.day = dk;
+    btn.innerHTML = `${DAY_NAMES[dk]} <span class="day-badge">${count}</span>${isToday ? ' <span class="today-pill">오늘</span>' : ''}`;
+    btn.onclick = () => switchDay(dk);
+    tabWrap.appendChild(btn);
+  });
+
+  // Build student day panels
+  const panelWrap = document.getElementById('student-day-panels');
+  tabOrder.forEach(dk => {
+    const panel = document.createElement('div');
+    panel.className = 'student-day-panel' + (dk === currentDayKey ? ' active' : '');
+    panel.id = 'sdp-' + dk;
+    const students = studentData[dk];
+    if (!students.length) {
+      panel.innerHTML = '<div class="empty-state">수업 일정이 없습니다.</div>';
+    } else {
+      const grid = document.createElement('div');
+      grid.className = 'student-grid';
+      students.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'student-card';
+        const coursesJson = JSON.stringify(s.courses).replace(/"/g, '&quot;');
+        const chips = s.courses.map(c => {
+          const m = subjectMeta[c] || { chip:'' };
+          return `<span class="course-chip ${m.chip}" onclick="goCourse('${c}','${s.name}',JSON.parse(this.closest('.student-card').dataset.courses))">${c}</span>`;
+        }).join('');
+        card.dataset.courses = JSON.stringify(s.courses);
+        card.innerHTML = `
+          <div class="sc-header">
+            <div class="sc-info">
+              <div class="sc-name">${s.name}</div>
+              <div class="sc-num">${s.num}</div>
+            </div>
+          </div>
+          <div class="sc-courses">${chips}</div>`;
+        grid.appendChild(card);
+      });
+      panel.appendChild(grid);
+    }
+    panelWrap.appendChild(panel);
+  });
+
+  updateDateInfo(currentDayKey, todayKey);
+  renderCourseGrid('국어');
+}
+
+function updateDateInfo(dk, todayKey) {
+  const today = new Date();
+  const el = document.getElementById('date-info');
+  const isToday = dk === todayKey;
+  const count = studentData[dk].length;
+  if (isToday) {
+    el.innerHTML = `오늘 <strong>${today.getMonth()+1}월 ${today.getDate()}일 ${DAY_FULL[dk]}</strong> — 수업 학생 <strong>${count}명</strong>`;
+  } else {
+    el.innerHTML = `<strong>${DAY_FULL[dk]}</strong> — 수업 학생 <strong>${count}명</strong>`;
+  }
+}
+
+// ── DAY TAB ───────────────────────────────────────────────────
+function switchDay(dk) {
+  currentDayKey = dk;
+  document.querySelectorAll('.day-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.day === dk));
+  document.querySelectorAll('.student-day-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('sdp-' + dk).classList.add('active');
+  const today = new Date();
+  updateDateInfo(dk, DAY_KEYS[today.getDay()]);
+}
+
+// ── MAIN NAV ──────────────────────────────────────────────────
+function switchMainView(view) {
+  document.querySelectorAll('.main-nav-tab').forEach((t,i) => t.classList.toggle('active', (i===0) === (view==='students')));
+  document.getElementById('view-students').classList.toggle('active', view === 'students');
+  document.getElementById('view-courses').classList.toggle('active', view === 'courses');
+}
+
+// ── SUBJECT TABS ──────────────────────────────────────────────
+function switchSubjectTab(el) {
+  document.querySelectorAll('.subject-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderCourseGrid(el.textContent);
+}
+
+function renderCourseGrid(subject) {
+  const grid = document.getElementById('course-grid');
+  const courses = coursesBySubject[subject] || [];
+  if (!courses.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1">해당 과목의 강의가 없습니다.</div>';
+    return;
+  }
+  grid.innerHTML = courses.map(c =>
+    `<div class="course-card" onclick="goCourse('${c}', null)">
+      <div class="cc-title">${c}</div>
+      <div class="cc-arrow">→</div>
+      <div class="cc-deco"></div><div class="cc-deco2"></div>
+    </div>`
+  ).join('');
+}
+
+// ── COURSE DETAIL ─────────────────────────────────────────────
+function onFromSelectChange(sel) {
+  const name = document.getElementById('cd-from-name').textContent;
+  const courses = Array.from(sel.options).map(o => o.value);
+  goCourse(sel.value, name, courses);
+}
+
+function goCourse(courseName, studentName, studentCourses) {
+  currentFromStudent = studentName;
+
+  const data = courseUnitData[courseName] || {
+    unit: '과정 01 세트',
+    goal: '오늘의 학습 목표를 달성해요.',
+    audios: [{page:1,time:'01:30',recent:true},{page:2,time:'01:15'},{page:3,time:'01:45'}],
+  };
+
+  // 헤더 타이틀
+  document.getElementById('cd-header-title').textContent = courseName;
+
+  // 세트 타이틀
+  document.getElementById('cd-set-title').innerHTML =
+    `${data.unit} <span class="cd-set-chevron">∨</span>`;
+
+  // 학습목표
+  document.getElementById('cd-goal-text').textContent = data.goal;
+
+  // 학생 접속 바
+  const fromBar = document.getElementById('cd-from-bar');
+  if (studentName) {
+    fromBar.style.display = 'flex';
+    document.getElementById('cd-from-name').textContent = studentName;
+    const sel = document.getElementById('cd-from-select');
+    const courses = studentCourses || [courseName];
+    sel.innerHTML = courses.map(c =>
+      `<option value="${c}"${c === courseName ? ' selected' : ''}>${c}</option>`
+    ).join('');
+  } else {
+    fromBar.style.display = 'none';
+  }
+
+  // 음원 리스트
+  const playIcon = `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
+  document.getElementById('cd-audio-list').innerHTML = data.audios.map(a => `
+    <div class="cd-audio-item">
+      <div class="cd-audio-page">${a.page}쪽</div>
+      <div class="cd-audio-row">
+        <span class="cd-audio-icon">🎵</span>
+        <span class="cd-audio-label">음원</span>
+        <span class="cd-audio-time">00:00 / ${a.time}</span>
+        <span class="cd-audio-spacer"></span>
+        ${a.recent ? '<span class="cd-recent-badge">최근</span>' : ''}
+        <button class="cd-play-btn">${playIcon}</button>
+      </div>
+    </div>`).join('');
+
+  // 섹션 펼침 초기화
+  document.getElementById('cd-audio-list').style.display = 'block';
+  document.getElementById('cd-collapse-btn').classList.remove('collapsed');
+
+  document.getElementById('screen-main').classList.remove('active');
+  document.getElementById('screen-course').classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function toggleAudioSection() {
+  const list = document.getElementById('cd-audio-list');
+  const btn  = document.getElementById('cd-collapse-btn');
+  const isOpen = list.style.display !== 'none';
+  list.style.display = isOpen ? 'none' : 'block';
+  btn.classList.toggle('collapsed', isOpen);
+}
+
+function goBack() {
+  document.getElementById('screen-course').classList.remove('active');
+  document.getElementById('screen-main').classList.add('active');
+}
+
+init();
+</script>
+</body>
+</html>
